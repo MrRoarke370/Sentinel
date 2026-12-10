@@ -33,10 +33,11 @@ Clicking **Save Report** writes directly to `<HellForge_Directory>\reports\` usi
 ```text
 <HellForge_Directory>\reports\HellForge_Sentinel_Report_v1.0.0_<SteamPlayerName>_<YYYYMMDD_HHMMSS>.txt
 ```
-Example: `D:\HellForge\reports\HellForge_Sentinel_Report_v1.0.0_MrRoarke370_20261209_204700.txt`
+Example: `D:\HellForge\reports\HellForge_Sentinel_Report_v1.0.0_MrRoarke370_20261209_205500.txt`
 
 ## Installation & Cross-Platform Compatibility
-1. Drop `HellForge_Sentinel_v1.0.0.zip` into `<HellForge_Directory>\mods\` (or add via **Add mods...** in HellForge).
-2. Enable **HellForge Sentinel** under the **`CLIENT ONLY`** section (excluded from the multiplayer `Modlist Code`, so squadmates do not need it installed).
-3. Launch *Helldivers 2* via HellForge and press **`F7`** (or your custom Bingus/Sentinel hotkey) at any time to toggle the Sentinel overlay (drag the bottom-right corner to resize live).
-4. Works identically on **Windows** and **Linux (Proton)**—HellForge automatically compiles the C11 sources under `src/` with its pinned Zig toolchain.
+1. Open the **HellForge** launcher and select **`03 MODS`** in the left navigation menu.
+2. Click the **`Add mods...`** button at the bottom of the **`03 MODS`** screen.
+3. Browse to and select **`HellForge_Sentinel_v1.0.0.zip`**, then click **Open** to install it.
+4. Launch *Helldivers 2* from **`01 PLAY`** and press **`F7`** (or your custom Bingus/Sentinel hotkey) at any time in-game to toggle the Sentinel overlay (drag the bottom-right corner to resize live).
+5. Works identically on **Windows** and **Linux (Proton)**—HellForge automatically compiles the C11 sources under `src/` with its pinned Zig toolchain.
