@@ -1,10 +1,12 @@
 /* ============================================================================
  * File: src/1300_scan_controller.c
  * Project: HellForge Sentinel (mrroarke370.sentinel)
- * Version: 1.0.0 | Revision: Rev 2 (2026-12-09)
+ * Version: 1.0.1 | Revision: Rev 1 (2026-12-09)
  * Executive Summary:
  *   Orchestrates full diagnostic scans across all HellForge native and Sentinel
- *   subsystems and handles live HF_EVENT_MODS_CHANGED refreshes (HfEvent by value).
+ *   subsystems (mod catalog, session.log, modloader.log, hooks.tsv, .patch_
+ *   overlaps, SDK 7 engine caps, and SDK 12 join notices) and handles live
+ *   HF_EVENT_MODS_CHANGED refreshes and 1 Hz background polling.
  * ============================================================================ */
 
 #include "sentinel.h"
