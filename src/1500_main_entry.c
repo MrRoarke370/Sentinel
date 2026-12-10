@@ -1,7 +1,7 @@
 /* ============================================================================
  * File: src/1500_main_entry.c
  * Project: HellForge Sentinel (mrroarke370.sentinel)
- * Version: 1.0.0 | Revision: Rev 1 (2026-12-09)
+ * Version: 1.0.0 | Revision: Rev 2 (2026-12-09)
  * Executive Summary:
  *   Exports the official HellForge SDK DLL entry points (hellforge_mod_init and
  *   hellforge_mod_unload), verifies SDK 17+ compatibility, loads user hotkey
@@ -20,7 +20,7 @@ static void sentinel_on_game_thread(HfMod* mod, float dt, void* user)
     sentinel_runtime_tick(dt);
 }
 
-static void sentinel_on_session_end(HfMod* mod, const HfEventInfo* event, void* user)
+static void sentinel_on_session_end(HfMod* mod, HfEvent event, void* user)
 {
     (void)mod; (void)event; (void)user;
     sentinel_save_user_config();
@@ -51,10 +51,10 @@ HF_MOD_EXPORT int hellforge_mod_init(const HfApi* api, HfMod* mod)
         api->add_screen(mod, &scr);
     }
 
-    if (api->subscribe != NULL)
+    if (api->on != NULL)
     {
-        api->subscribe(mod, HF_EVENT_MODS_CHANGED, sentinel_on_mods_changed, NULL, 0);
-        api->subscribe(mod, HF_EVENT_SESSION_END, sentinel_on_session_end, NULL, 0);
+        api->on(mod, HF_EVENT_MODS_CHANGED, sentinel_on_mods_changed, NULL);
+        api->on(mod, HF_EVENT_SESSION_END, sentinel_on_session_end, NULL);
     }
     if (api->on_game_thread != NULL)
         api->on_game_thread(mod, sentinel_on_game_thread, NULL);
@@ -62,8 +62,9 @@ HF_MOD_EXPORT int hellforge_mod_init(const HfApi* api, HfMod* mod)
     return 0;
 }
 
-HF_MOD_EXPORT void hellforge_mod_unload(HfMod* mod)
+HF_MOD_EXPORT int hellforge_mod_unload(const HfApi* api, HfMod* mod, uint32_t reason)
 {
-    (void)mod;
+    (void)api; (void)mod; (void)reason;
     sentinel_save_user_config();
+    return 0;
 }
