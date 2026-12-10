@@ -1,7 +1,7 @@
 /* ============================================================================
  * File: src/1500_main_entry.c
  * Project: HellForge Sentinel (mrroarke370.sentinel)
- * Version: 1.0.0 | Revision: Rev 2 (2026-12-09)
+ * Version: 1.0.1 | Revision: Rev 1 (2026-12-09)
  * Executive Summary:
  *   Exports the official HellForge SDK DLL entry points (hellforge_mod_init and
  *   hellforge_mod_unload), verifies SDK 17+ compatibility, loads user hotkey
