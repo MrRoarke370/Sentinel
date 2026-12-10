@@ -1,7 +1,7 @@
 /* ============================================================================
  * File: src/sentinel.h
  * Project: HellForge Sentinel (mrroarke370.sentinel)
- * Version: 1.0.1 | Revision: Rev 1 (2026-12-09)
+ * Version: 1.0.2 | Revision: Rev 1 (2026-12-10)
  * Executive Summary:
  *   Master header defining shared constants, enumerations, diagnostic data
  *   structures, global state layout, and cross-module function prototypes for
@@ -16,7 +16,7 @@
 /* ---- SECTION H01: BUILD CONSTANTS & BUFFER LIMITS ------------------------- */
 
 #define SENTINEL_MOD_ID         "mrroarke370.sentinel"
-#define SENTINEL_VERSION_STR    "1.0.1"
+#define SENTINEL_VERSION_STR    "1.0.2"
 #define SENTINEL_MIN_SDK        17u
 #define SENTINEL_DEFAULT_VK     0x76u /* VK_F7 */
 #define SENTINEL_MAX_MODS       128
@@ -54,8 +54,9 @@ typedef struct SentinelState {
     HfMod* mod;
     uint32_t hotkey_vk, last_notice_version;
     SentinelTab active_tab;
-    float win_x, win_y, win_w, win_h, poll_accum_sec;
-    int resizing, mod_count, finding_count, overlap_count, compat_count, runtime_alert_count;
+    float win_x, win_y, win_w, win_h, drag_off_x, drag_off_y, scroll_y, poll_accum_sec;
+    int dragging, resizing, rebinding_hotkey;
+    int mod_count, finding_count, overlap_count, compat_count, runtime_alert_count;
     int custom_stratagem_count, custom_projectile_count, custom_entity_count;
     long modloader_offset;
     char host_steam_name[64], modlist_code[16], status_banner[192];
@@ -90,7 +91,9 @@ void sentinel_clear_findings(void);
 int  sentinel_register_finding(const SentinelFinding* item);
 int  sentinel_count_findings_for_tab(SentinelTab tab);
 int  sentinel_json_get_string(const char* json, const char* key, char* out, size_t out_sz);
-void sentinel_read_mod_manifest(const char* mod_folder, char* raw_out, size_t raw_sz, char* ver_out, size_t ver_sz, char* fmt_out, size_t fmt_sz);
+void sentinel_read_mod_manifest(const char* mod_folder, char* raw_out, size_t raw_sz,
+                                char* name_out, size_t name_sz, char* ver_out, size_t ver_sz,
+                                char* scope_out, size_t scope_sz, char* fmt_out, size_t fmt_sz);
 void sentinel_load_user_config(void);
 void sentinel_save_user_config(void);
 void sentinel_scan_patch_overlaps(void);
