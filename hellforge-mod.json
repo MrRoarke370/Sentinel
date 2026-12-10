@@ -2,7 +2,7 @@
   "format": 1,
   "id": "mrroarke370.sentinel",
   "name": "HellForge Sentinel",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Live in-game mod diagnostics, conflict auditing, and Discord SquadSync exporter.",
   "icon": "icon.png",
   "url": "https://github.com",
@@ -11,5 +11,8 @@
     "dll": "hellforge_sentinel.dll",
     "sdk": 20,
     "live": true
+  },
+  "lua": {
+    "entry": "lua/sentinel_bingus.lua"
   }
 }
