@@ -1,0 +1,50 @@
+# ==============================================================================
+# File: .github/workflows/build.yml
+# Project: HellForge Sentinel (mrroarke370.sentinel)
+# Version: 1.0.0 | Revision: Rev 1 (2026-12-09)
+# Executive Summary:
+#   GitHub Actions CI workflow that validates C11 syntax and strict Zig/GCC
+#   compilation (-Wall -Werror) across all src/*.c modules against a minimal
+#   HellForge SDK stub header, and packages the release .zip archive.
+# ==============================================================================
+
+name: Build and Package HellForge Sentinel
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  verify-and-package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Zig compiler (HellForge target toolchain)
+        uses: goto-bus-stop/setup-zig@v2
+        with:
+          version: 0.13.0
+
+      - name: Verify C11 compilation with HellForge flags (-Wall -Werror)
+        run: |
+          mkdir -p build
+          zig cc -std=c11 -target x86_64-windows-gnu -shared -O2 \
+            -Wall -Werror -Wno-unused-parameter -s \
+            -I src -I sdk_stub \
+            src/*.c -o build/hellforge_sentinel.dll
+
+      - name: Package release archive (HellForge_Sentinel_v1.0.0.zip)
+        run: |
+          mkdir -p dist/hellforge-sentinel
+          cp hellforge-mod.json icon.png LICENSE README.md dist/hellforge-sentinel/
+          cp -r src dist/hellforge-sentinel/
+          cd dist && zip -r ../HellForge_Sentinel_v1.0.0.zip hellforge-sentinel
+
+      - name: Upload release artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: HellForge_Sentinel_v1.0.0
+          path: HellForge_Sentinel_v1.0.0.zip
