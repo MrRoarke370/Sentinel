@@ -1,11 +1,11 @@
 /* ============================================================================
  * File: src/0200_globals.c
  * Project: HellForge Sentinel (mrroarke370.sentinel)
- * Version: 1.0.0 | Revision: Rev 1 (2026-12-09)
+ * Version: 1.0.2 | Revision: Rev 1 (2026-12-10)
  * Executive Summary:
- *   Allocates and initializes the global SentinelState structure, cross-platform
- *   SRW/mutex synchronization primitives, session folder path resolution, and
- *   safe default values (F7 default hotkey, Host Steam Name fallback, and buffers).
+ *   Owns the global SentinelState instance, thread synchronization primitives,
+ *   HellForge root directory resolution (for <HellForge_Root>/reports/), and
+ *   default runtime settings (F7 VK_F7 hotkey).
  * ============================================================================ */
 
 #include "sentinel.h"
@@ -14,37 +14,73 @@
 
 #ifdef _WIN32
 #include <windows.h>
-static SRWLOCK g_state_lock = SRWLOCK_INIT;
-#else
-#include <pthread.h>
-static pthread_mutex_t g_state_lock = PTHREAD_MUTEX_INITIALIZER;
+static CRITICAL_SECTION g_sentinel_cs;
+static int g_cs_initialized = 0;
 #endif
-
-/* ---- SECTION 201: GLOBAL STATE INSTANCE ----------------------------------- */
 
 SentinelState g_sentinel;
 
-/* ---- SECTION 202: THREAD SYNCHRONIZATION HELPERS -------------------------- */
+/* ---- SECTION 201: THREAD SYNCHRONIZATION PRIMITIVES ----------------------- */
 
 void sentinel_lock(void)
 {
 #ifdef _WIN32
-    AcquireSRWLockExclusive(&g_state_lock);
-#else
-    pthread_mutex_lock(&g_state_lock);
+    if (!g_cs_initialized) { InitializeCriticalSection(&g_sentinel_cs); g_cs_initialized = 1; }
+    EnterCriticalSection(&g_sentinel_cs);
 #endif
 }
 
 void sentinel_unlock(void)
 {
 #ifdef _WIN32
-    ReleaseSRWLockExclusive(&g_state_lock);
-#else
-    pthread_mutex_unlock(&g_state_lock);
+    if (g_cs_initialized) LeaveCriticalSection(&g_sentinel_cs);
 #endif
 }
 
-/* ---- SECTION 203: GLOBAL STATE INITIALIZATION & PATH RESOLVER ------------- */
+/* ---- SECTION 202: HELLFORGE ROOT & SESSION INITIALIZATION ----------------- */
+
+static void sentinel_parent_dir(const char* in_path, char* out, size_t out_sz)
+{
+    snprintf(out, out_sz, "%s", in_path ? in_path : ".");
+    size_t len = strlen(out);
+    while (len > 0 && (out[len - 1] == '/' || out[len - 1] == '\\')) out[--len] = '\0';
+    char* slash1 = strrchr(out, '/');
+    char* slash2 = strrchr(out, '\\');
+    char* last = (slash1 > slash2) ? slash1 : slash2;
+    if (last != NULL) *last = '\0';
+}
+
+void sentinel_resolve_hf_root(const char* mod_dir, char* out_root, size_t out_sz)
+{
+    if (out_root == NULL || out_sz == 0) return;
+    if (g_sentinel.logs_dir[0])
+    {
+        char probe[SENTINEL_PATH_MAX];
+        sentinel_parent_dir(g_sentinel.logs_dir, probe, sizeof(probe));
+        const char* base = strrchr(probe, '\\');
+        const char* base2 = strrchr(probe, '/');
+        const char* name = (base > base2) ? (base + 1) : (base2 ? base2 + 1 : probe);
+        if (_stricmp(name, "session") == 0)
+            sentinel_parent_dir(probe, out_root, out_sz);
+        else
+            snprintf(out_root, out_sz, "%s", probe);
+        return;
+    }
+    char cur[SENTINEL_PATH_MAX];
+    snprintf(cur, sizeof(cur), "%s", mod_dir ? mod_dir : ".");
+    for (int i = 0; i < 4; i++)
+    {
+        char next[SENTINEL_PATH_MAX];
+        sentinel_parent_dir(cur, next, sizeof(next));
+        if (strcmp(cur, next) == 0) break;
+        snprintf(cur, sizeof(cur), "%s", next);
+        const char* b1 = strrchr(cur, '\\');
+        const char* b2 = strrchr(cur, '/');
+        const char* tail = (b1 > b2) ? (b1 + 1) : (b2 ? b2 + 1 : cur);
+        if (_stricmp(tail, "mods") != 0 && _stricmp(tail, "session") != 0) break;
+    }
+    snprintf(out_root, out_sz, "%s", cur);
+}
 
 void sentinel_globals_init(const HfApi* api, HfMod* mod)
 {
@@ -63,31 +99,12 @@ void sentinel_globals_init(const HfApi* api, HfMod* mod)
     if (api != NULL && api->logs_folder != NULL)
     {
         const char* logs = api->logs_folder(mod);
-        if (logs != NULL)
-            snprintf(g_sentinel.logs_dir, sizeof(g_sentinel.logs_dir), "%s", logs);
+        if (logs != NULL) snprintf(g_sentinel.logs_dir, sizeof(g_sentinel.logs_dir), "%s", logs);
     }
     if (api != NULL && api->mod_folder != NULL)
     {
         const char* mdir = api->mod_folder(mod);
-        if (mdir != NULL)
-        {
-            snprintf(g_sentinel.mod_dir, sizeof(g_sentinel.mod_dir), "%s", mdir);
-            sentinel_resolve_hf_root(mdir, g_sentinel.hf_root_dir, sizeof(g_sentinel.hf_root_dir));
-        }
+        if (mdir != NULL) snprintf(g_sentinel.mod_dir, sizeof(g_sentinel.mod_dir), "%s", mdir);
     }
-}
-
-void sentinel_resolve_hf_root(const char* mod_dir, char* out_root, size_t out_sz)
-{
-    if (out_root == NULL || out_sz == 0) return;
-    out_root[0] = '\0';
-    if (mod_dir == NULL || !mod_dir[0]) return;
-    snprintf(out_root, out_sz, "%s", mod_dir);
-    for (int up = 0; up < 2; up++)
-    {
-        char* slash = strrchr(out_root, '\\');
-        char* fslash = strrchr(out_root, '/');
-        char* cut = (slash != NULL && (fslash == NULL || slash > fslash)) ? slash : fslash;
-        if (cut != NULL && cut > out_root) *cut = '\0';
-    }
+    sentinel_resolve_hf_root(g_sentinel.mod_dir, g_sentinel.hf_root_dir, sizeof(g_sentinel.hf_root_dir));
 }
