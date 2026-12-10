@@ -1,18 +1,15 @@
 {
-  "schema": 1,
+  "format": 1,
   "id": "mrroarke370.sentinel",
   "name": "HellForge Sentinel",
   "version": "1.0.1",
-  "author": "mrroarke370",
-  "description": "In-game F7 diagnostic, mod conflict, hook audit, and Discord SquadSync overlay for HellForge.",
+  "description": "Live in-game mod diagnostics, conflict auditing, and Discord SquadSync exporter.",
+  "icon": "icon.png",
   "url": "https://github.com",
-  "scope": "client_only",
+  "gameplay": false,
   "code": {
     "dll": "hellforge_sentinel.dll",
     "sdk": 20,
     "live": true
-  },
-  "lua": {
-    "entry": "lua/sentinel_bingus.lua"
   }
 }
