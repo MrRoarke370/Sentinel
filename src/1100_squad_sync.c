@@ -1,10 +1,10 @@
 /* ============================================================================
  * File: src/1100_squad_sync.c
  * Project: HellForge Sentinel (mrroarke370.sentinel)
- * Version: 1.0.0 | Revision: Rev 2 (2026-12-09)
+ * Version: 1.0.1 | Revision: Rev 1 (2026-12-09)
  * Executive Summary:
  *   Formats the Discord-ready SquadSync mod list and load order (with Host Steam
- *   Name, Modlist Code, bold tier headers, unbolded mod rows, and Sentinel v1.0.0
+ *   Name, Modlist Code, bold tier headers, unbolded mod rows, and Sentinel v1.0.1
  *   attribution footer) and captures SDK 12 HfNotice join-refusal popups.
  * ============================================================================ */
 
