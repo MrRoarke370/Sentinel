@@ -1,7 +1,7 @@
 /* ============================================================================
  * File: src/0400_sdk_caps.c
  * Project: HellForge Sentinel (mrroarke370.sentinel)
- * Version: 1.0.1 | Revision: Rev 1 (2026-12-09)
+ * Version: 1.0.2 | Revision: Rev 1 (2026-12-10)
  * Executive Summary:
  *   Queries HellForge SDK 7 api->content() using official HF_KIND_* constants
  *   to map custom stratagems, weapons, entities, projectiles, damage types,
@@ -38,7 +38,7 @@ static void sentinel_check_cap_threshold(const char* label, int count, int limit
         f.provenance = PROV_HF_NATIVE;
         snprintf(f.title, sizeof(f.title), "Engine Content Cap Warning: %s (%d / %d)", label, count, limit);
         snprintf(f.what_happened, sizeof(f.what_happened),
-                 "Active mods have registered %d custom %s out of HellForge's %d slot ceiling (%d%%).",
+                 "Active mods have registered %d %s out of HellForge's %d slot ceiling (%d%%).",
                  count, label, limit, pct);
         snprintf(f.why_it_matters, sizeof(f.why_it_matters),
                  "Once a HellForge registry cap is reached, additional custom items fail to register or refuse to load.");
