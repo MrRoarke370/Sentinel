@@ -1,30 +1,29 @@
-# HellForge Sentinel (`v1.0.2`)
+# HellForge Sentinel (`v1.0.3`)
 
 **Live In-Game Mod Diagnostics & SquadSync Exporter for Helldivers 2 (HellForge SDK 20)**
 
 ## Executive Summary
-**HellForge Sentinel** (`v1.0.2`) is a lightweight, client-only in-game diagnostic overlay and squad mod-order exporter built natively on the **HellForge Mod SDK (SDK 20)** for *Helldivers 2*. Accessible at any time during a live session via the **`F7`** hotkey (customizable in-game via the **Bingus Shared Loader** mod screen or Sentinel's left sidebar), Sentinel gives players immediate visibility into their active mod stack, real-time runtime warnings, and asset or code conflicts without leaving the game or altering shared multiplayer state.
+**HellForge Sentinel** (`v1.0.3`) is a lightweight, client-only in-game diagnostic overlay and squad mod-order exporter built natively on the **HellForge Mod SDK (SDK 20)** for *Helldivers 2*. Press **`F7`** at any time during a live session (or customize your toggle key inside the in-game **`4 MODS`** Bingus menu or Sentinel's lower-left sidebar) to inspect active mods, overlaps, compatibility warnings, and live runtime events without leaving the game.
 
-- **Instant Squad Synchronization (`02 ACTIVE MODS`):** Displays every active mod grouped by HellForge's three-tier architecture (**`GAMEPLAY`**, **`PER PLAYER`**, and **`CLIENT ONLY`**) in exact session load order alongside the Host's Steam Name and multiplayer **Modlist Code**. One-click **Copy Mod List & Order** formats clean Discord Markdown so squadmates can match mods and find the host via HellForge's native menus.
-- **Comprehensive Conflict & Overlap Detection (`03 OVERLAPS`):** Combines Sentinel's Stingray `.patch_` archive scanner (`[SENTINEL-SCAN]`) with HellForge's native hook chains (`hooks.tsv`) and component/stat field collision logs (`[HF-NATIVE]`).
-- **Compatibility, Session Log & Engine Cap Auditing (`04 COMPATIBILITY`):** Parses `session.log`, `modloader.log`, and `mod-<id>.log` alongside SDK 7 `api->content()` to flag staging errors, Zig compile failures, init refusals, missing DLC/warbond entitlements, and proximity to HellForge hard content caps (`48` custom stratagems, `1,024` projectiles, `2,187` entity rows).
-- **Live Runtime Watchdog & Join-Refusal Capture (`05 LIVE RUNTIME`):** Continuously tails `modloader.log` in real time, listens to `HF_EVENT_MODS_CHANGED`, and polls SDK 12 `api->notice()` so transient co-op join-refusal notices are permanently logged in plain English.
-- **Plain-English + Technical Dual-Layer Reporting (`06 FULL REPORT`):** Summarizes every finding in plain English (*What Happened*, *Why It Matters*, *How to Fix It*) paired with raw technical evidence (`[CODE / DATA / ZIP]` tags, hook chains, and verbatim log excerpts).
+- **Interactive Overview (`01 OVERVIEW`):** Four clickable summary cards (**Active Mods**, **Mod Overlaps**, **Compatibility**, **Live Runtime**) jump straight to each diagnostic view alongside wrapped priority action alerts.
+- **Instant Squad Synchronization (`02 ACTIVE MODS`):** Displays your **Host Steam Name**, **Modlist Code**, and active mods grouped under **`GAMEPLAY`**, **`PER PLAYER`**, and **`CLIENT ONLY`** in exact session load order. One-click **Copy Mod List & Order** exports clean Discord Markdown for your squad.
+- **Conflict & Overlap Auditing (`03 OVERLAPS`):** Combines Stingray `.patch_` archive overlap detection (`[SENTINEL-SCAN]`) with HellForge's `hooks.tsv` chains and stat/component field collision logs (`[HF-NATIVE]`).
+- **Compatibility & Engine Cap Monitoring (`04 COMPATIBILITY`):** Audits `session.log`, `modloader.log`, unowned Warbond/DLC `paid guard` notices, and SDK 7 `api->content()` registry ceilings (`48` custom stratagems, `1,024` projectiles, `2,187` entities).
+- **Live Runtime Watchdog (`05 LIVE RUNTIME`):** Continuously tails `modloader.log` and captures transient SDK 12 `api->notice()` co-op join refusals.
+- **Full Plain-English + Technical Report (`06 FULL REPORT`):** Wraps every finding cleanly inside the overlay window and exports via **Copy Report** or **Save Report**.
 
 ## Customizing the Overlay Hotkey (`F7` Default)
-- **In-Game Bingus Mod Screen:** When **Bingus Shared Loader** (`HD2Runtime`) is active, open the in-game Bingus mod settings menu (`4 MODS`), select **HellForge Sentinel**, and bind your preferred **Overlay Toggle Hotkey**.
-- **In-Game Sentinel Sidebar:** Click the **`Hotkey: F7 [Rebind]`** control in Sentinel's lower-left sidebar and press any key (`F1`–`F12`, `Home`, `Insert`, `Pause`, etc.) to rebind immediately.
-- **Persistent Config:** Your selected key is saved automatically to `<HellForge_Directory>\mods\hellforge-sentinel\sentinel_config.json`.
+- **In-Game `4 MODS` Menu (Bingus Shared Loader):** Open **Options -> `4 MODS`**, select **HELLFORGE SENTINEL**, and choose your preferred **Overlay Toggle Hotkey**.
+- **In-Game Sentinel Sidebar:** Click **`Hotkey: F7 [Rebind]`** in the lower-left sidebar and press any key (`F1`–`F12`, `Home`, `Insert`, `Pause`, etc.).
+- **Saved Location:** `<HellForge_Directory>\mods\hellforge-sentinel\sentinel_config.json`.
 
-## Saved Report Location & Filename
-Clicking **Save Report** writes directly to `<HellForge_Directory>\reports\` using a collision-free filename:
+## Where `Save Report` Writes on Your Hard Drive
+Clicking **Save Report** creates the `reports` folder inside your HellForge installation directory (for example, `D:\HellForge\reports\`) and writes:
 ```text
-<HellForge_Directory>\reports\HellForge_Sentinel_Report_v1.0.2_<SteamPlayerName>_<YYYYMMDD_HHMMSS>.txt
+<HellForge_Directory>\reports\HellForge_Sentinel_Report_v1.0.3_<HostSteamName>_<YYYYMMDD_HHMMSS>.txt
 ```
 
-## Installation & Cross-Platform Compatibility
-1. Open the **HellForge** launcher and select **`03 MODS`** in the left navigation menu.
-2. Click the **`Add mods...`** button at the bottom of the **`03 MODS`** screen.
-3. Browse to and select **`HellForge_Sentinel_v1.0.2.zip`**, then click **Open** to install it.
-4. Launch *Helldivers 2* from **`01 PLAY`** and press **`F7`** (or your custom Bingus/Sentinel hotkey) at any time in-game to toggle the Sentinel overlay (drag the header bar to move or the bottom-right corner to resize live).
-5. Works identically on **Windows** and **Linux (Proton)**—HellForge automatically compiles the C11 sources under `src/` with its pinned Zig toolchain.
+## Installation
+1. Download **`HellForge_Sentinel_v1.0.3.zip`** from the latest GitHub Release.
+2. Open **HellForge** -> **`03 MODS`** -> click **`Add mods...`** and select **`HellForge_Sentinel_v1.0.3.zip`**.
+3. Launch *Helldivers 2* from **`01 PLAY`** and press **`F7`** in-game to open HellForge Sentinel.
