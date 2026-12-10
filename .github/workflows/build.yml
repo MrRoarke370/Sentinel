@@ -1,11 +1,11 @@
 # ==============================================================================
 # File: .github/workflows/build.yml
 # Project: HellForge Sentinel (mrroarke370.sentinel)
-# Version: 1.0.0 | Revision: Rev 1 (2026-12-09)
+# Version: 1.0.0 | Revision: Rev 2 (2026-12-09)
 # Executive Summary:
-#   GitHub Actions CI workflow that validates C11 syntax and strict Zig/GCC
-#   compilation (-Wall -Werror) across all src/*.c modules against a minimal
-#   HellForge SDK stub header, and packages the release .zip archive.
+#   GitHub Actions CI workflow that validates C11 syntax and strict Zig
+#   compilation (-Wall -Werror) across all src/*.c modules, packages the
+#   release .zip archive, and publishes it to GitHub Releases on version tags.
 # ==============================================================================
 
 name: Build and Package HellForge Sentinel
@@ -13,8 +13,12 @@ name: Build and Package HellForge Sentinel
 on:
   push:
     branches: [ main ]
+    tags: [ 'v*' ]
   pull_request:
     branches: [ main ]
+
+permissions:
+  contents: write
 
 jobs:
   verify-and-package:
@@ -43,8 +47,14 @@ jobs:
           cp -r src dist/hellforge-sentinel/
           cd dist && zip -r ../HellForge_Sentinel_v1.0.0.zip hellforge-sentinel
 
-      - name: Upload release artifact
+      - name: Upload workflow artifact
         uses: actions/upload-artifact@v4
         with:
           name: HellForge_Sentinel_v1.0.0
           path: HellForge_Sentinel_v1.0.0.zip
+
+      - name: Publish GitHub Release on version tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: HellForge_Sentinel_v1.0.0.zip
