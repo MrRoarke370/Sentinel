@@ -1,7 +1,7 @@
 /* ============================================================================
  * File: src/1300_scan_controller.c
  * Project: HellForge Sentinel (mrroarke370.sentinel)
- * Version: 1.0.1 | Revision: Rev 1 (2026-12-09)
+ * Version: 1.0.2 | Revision: Rev 1 (2026-12-10)
  * Executive Summary:
  *   Orchestrates full diagnostic scans across all HellForge native and Sentinel
  *   subsystems (mod catalog, session.log, modloader.log, hooks.tsv, .patch_
@@ -15,29 +15,44 @@
 
 /* ---- SECTION 1301: SESSION MODSET.JSON METADATA READER -------------------- */
 
-static void sentinel_read_session_modset(void)
+static void sentinel_parse_meta_json_file(const char* path)
 {
-    if (!g_sentinel.logs_dir[0]) return;
-    char path[SENTINEL_PATH_MAX], buf[8192];
-    snprintf(path, sizeof(path), "%s/modset.json", g_sentinel.logs_dir);
+    char buf[8192];
     FILE* fp = fopen(path, "rb");
     if (fp == NULL) return;
-
     size_t n = fread(buf, 1, sizeof(buf) - 1, fp);
     buf[n] = '\0';
     fclose(fp);
 
-    char code_tmp[32] = {0};
-    if (sentinel_json_get_string(buf, "modlistCode", code_tmp, sizeof(code_tmp)) ||
-        sentinel_json_get_string(buf, "code", code_tmp, sizeof(code_tmp)))
+    char tmp[64] = {0};
+    if (sentinel_json_get_string(buf, "modlistCode", tmp, sizeof(tmp)) ||
+        sentinel_json_get_string(buf, "modlist_code", tmp, sizeof(tmp)) ||
+        sentinel_json_get_string(buf, "code", tmp, sizeof(tmp)))
     {
-        snprintf(g_sentinel.modlist_code, sizeof(g_sentinel.modlist_code), "%s", code_tmp);
+        snprintf(g_sentinel.modlist_code, sizeof(g_sentinel.modlist_code), "%s", tmp);
     }
-    char steam_tmp[64] = {0};
-    if (sentinel_json_get_string(buf, "steamName", steam_tmp, sizeof(steam_tmp)) ||
-        sentinel_json_get_string(buf, "playerName", steam_tmp, sizeof(steam_tmp)))
+    if (sentinel_json_get_string(buf, "steamName", tmp, sizeof(tmp)) ||
+        sentinel_json_get_string(buf, "steam_name", tmp, sizeof(tmp)) ||
+        sentinel_json_get_string(buf, "persona", tmp, sizeof(tmp)) ||
+        sentinel_json_get_string(buf, "playerName", tmp, sizeof(tmp)) ||
+        sentinel_json_get_string(buf, "player_name", tmp, sizeof(tmp)))
     {
-        snprintf(g_sentinel.host_steam_name, sizeof(g_sentinel.host_steam_name), "%s", steam_tmp);
+        snprintf(g_sentinel.host_steam_name, sizeof(g_sentinel.host_steam_name), "%s", tmp);
+    }
+}
+
+static void sentinel_read_session_modset(void)
+{
+    char path[SENTINEL_PATH_MAX];
+    if (g_sentinel.logs_dir[0])
+    {
+        snprintf(path, sizeof(path), "%s/modset.json", g_sentinel.logs_dir);
+        sentinel_parse_meta_json_file(path);
+    }
+    if (g_sentinel.hf_root_dir[0])
+    {
+        snprintf(path, sizeof(path), "%s/hellforge-mods.json", g_sentinel.hf_root_dir);
+        sentinel_parse_meta_json_file(path);
     }
 }
 
@@ -81,3 +96,4 @@ void sentinel_on_mods_changed(HfMod* mod, HfEvent event, void* user)
     (void)mod; (void)event; (void)user;
     sentinel_run_full_scan();
 }
+
