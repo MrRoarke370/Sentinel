@@ -1,7 +1,7 @@
 /* ============================================================================
  * File: src/1100_squad_sync.c
  * Project: HellForge Sentinel (mrroarke370.sentinel)
- * Version: 1.0.0 | Revision: Rev 1 (2026-12-09)
+ * Version: 1.0.0 | Revision: Rev 2 (2026-12-09)
  * Executive Summary:
  *   Formats the Discord-ready SquadSync mod list and load order (with Host Steam
  *   Name, Modlist Code, bold tier headers, unbolded mod rows, and Sentinel v1.0.0
@@ -70,8 +70,7 @@ void sentinel_poll_join_notices(void)
 
     HfNotice note;
     memset(&note, 0, sizeof(note));
-    note.size = sizeof(note);
-    if (api->notice(g_sentinel.mod, &note) == 0) return;
+    api->notice(g_sentinel.mod, &note);
     if (note.version == 0 || note.version == g_sentinel.last_notice_version) return;
 
     g_sentinel.last_notice_version = note.version;
@@ -81,14 +80,14 @@ void sentinel_poll_join_notices(void)
     f.provenance = PROV_HF_NATIVE;
     snprintf(f.title, sizeof(f.title), "Co-Op Join / Sync Notice: %s",
              note.title[0] ? note.title : "Squad Parity Alert");
-    snprintf(f.what_happened, sizeof(f.what_happened), "%s",
-             note.lines[0][0] ? note.lines[0] : "A player's mod list differed from the host.");
+    snprintf(f.what_happened, sizeof(f.what_happened), "%.240s",
+             note.text[0] ? note.text : "A player's mod list differed from the host.");
     snprintf(f.why_it_matters, sizeof(f.why_it_matters),
              "HellForge blocks lobby joins when GAMEPLAY mod IDs, versions, or hashes do not match.");
     snprintf(f.how_to_fix, sizeof(f.how_to_fix),
              "Click 'Copy Mod List & Order' and share it in Discord so your squad can match Modlist Code %s.",
              g_sentinel.modlist_code);
-    snprintf(f.technical_detail, sizeof(f.technical_detail), "HfNotice v%u: %s | %s",
-             (unsigned)note.version, note.lines[0], note.lines[1]);
+    snprintf(f.technical_detail, sizeof(f.technical_detail), "HfNotice v%u (kind=%u): %.180s",
+             (unsigned)note.version, (unsigned)note.kind, note.text);
     sentinel_register_finding(&f);
 }
