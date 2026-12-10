@@ -1,70 +1,26 @@
-# HellForge Sentinel — Architecture & Repository Layout (`v1.0.0`)
+# HellForge Sentinel — Architecture & Technical Specification (`v1.0.3`)
 
-**Revision:** Rev 1 (2026-12-09)  
-**Target Platform:** HellForge Mod SDK 20 (`x86_64-windows-gnu` via pinned Zig compiler — Windows & Linux/Proton)  
-**Mod Classification:** `CLIENT ONLY` (`"gameplay": false`, excluded from multiplayer `Modlist Code`)
+## 1. System Overview & Target Runtime
+- **Mod ID:** `mrroarke370.sentinel` | **Version:** `1.0.3` | **Scope:** `client_only` (`gameplay: false`, `live: true`)
+- **Target ABI:** HellForge Mod SDK 20 (`sdk_stub/hellforge_mod.h`), compiled natively by HellForge's pinned Zig C11 toolchain (`-std=c11 -Wall -Werror`) on Windows x64 and Linux/Proton.
+- **Dual Interface:**
+  1. **Native C11 Modal Overlay (`F7` default):** Registered via `api->add_screen()` (`HF_SCREEN_MODAL`), rendered via `HfDraw` (`1400_ui_overlay.c`).
+  2. **Bingus Shared Loader (`4 MODS`) Companion (`lua/sentinel_bingus.lua`):** Registers **HELLFORGE SENTINEL** in the in-game `4 MODS` menu so players can adjust the **Overlay Toggle Hotkey** (`F1`–`F12`, `Home`, `Insert`, `Pause`) persisted to `<mod_dir>/sentinel_config.json`.
 
----
+## 2. UI Layout Specification (`1400_ui_overlay.c` — Aligned to `v16.html`)
+- **Window Geometry & Scrolling:** Title-bar click-and-drag movement; bottom-right crimson resize grip (`min 780x500`); strict `d->clip_push(vx0, vy0, vx1, vy1)` viewport clipping; `d->text_width()` word wrapping on all finding cards and report lines; visual scrollbar track + thumb when content exceeds viewport height.
+- **Left Sidebar (`230px` fixed):**
+  - Header: `HELLFORGE` / `SENTINEL 1.0.3`
+  - Navigation Tabs: `01 OVERVIEW`, `02 ACTIVE MODS`, `03 OVERLAPS`, `04 COMPATIBILITY`, `05 LIVE RUNTIME`, `06 FULL REPORT`
+  - Footer Controls: `Host: <SteamPersona>`, `Code: <ModlistCode>`, and interactive `Hotkey: <Key> [Rebind]` button.
+- **Main Content Viewport:**
+  - **`01 OVERVIEW`:** Exactly **4 interactive summary cards** (`ACTIVE MODS`, `MOD OVERLAPS`, `COMPATIBILITY`, `LIVE RUNTIME`) that navigate directly to tabs `02`–`05` on click, followed by wrapped Priority Action Items.
+  - **`02 ACTIVE MODS`:** Top banner displaying **Host Steam Name**, **Modlist Code**, and **Total Active Mods**, followed by mods grouped under **`GAMEPLAY`**, **`PER PLAYER`**, and **`CLIENT ONLY`**.
+  - **`03 OVERLAPS` / `04 COMPATIBILITY` / `05 LIVE RUNTIME`:** Wrapped, severity-colored finding cards (`[SEVERITY] [PROVENANCE] Title`, `What Happened`, `Why It Matters`, `How to Fix It`) with single brackets (`[HF-NATIVE]` / `[SENTINEL-SCAN]`).
+  - **`06 FULL REPORT`:** Scrollable, word-wrapped plain-text preview of the full diagnostic & SquadSync report.
+- **Bottom Action Bar:** `Re-Scan Now`, `Copy Mod List & Order`, `Copy Report`, and `Save Report` (writes to `<HellForge_Root>\reports\HellForge_Sentinel_Report_v1.0.3_<Host>_<Timestamp>.txt`).
 
-## 1. Executive Summary
-**HellForge Sentinel** is a modular, pure-C11 diagnostic overlay and SquadSync exporter built natively against the HellForge Mod SDK (`SDK 17+` / `SDK 20`). Instead of shipping a prebuilt binary, the release archive ships clean C11 sources under `src/`, allowing HellForge's pinned Zig compiler (`-std=c11 -shared -O2 -Wall -Werror -Wno-unused-parameter -s`) to build `hellforge_sentinel.dll` identically on both **Windows** and **Linux (Proton)**.
-
-Every `.c` and `.h` module follows strict revision-tracking headers, executive function summaries, and delimited section blocks so contributors and automated CI workflows can audit or extend any subsystem independently.
-
----
-
-## 2. Repository Directory Structure (GitHub Top-to-Bottom Order)
-
-```text
-HellForge-Sentinel/
-├── .github/
-│   └── workflows/
-│       └── build.yml               # Automated Zig C11 compile (-Wall -Werror) & .zip packager
-├── src/
-│   ├── 0100_version.c              # Revision metadata, build constants, and SDK version checks
-│   ├── 0200_globals.c              # Shared state, ring buffers, config paths, and thread locks
-│   ├── 0300_output_tabs.c          # Plain-English diagnostic formatting & tab builders (01–06)
-│   ├── 0400_sdk_caps.c             # SDK 7 api->content() ownership & engine capacity auditor
-│   ├── 0500_mod_catalog.c          # api->mods(), modset.json & 3-tier (GAMEPLAY/PER PLAYER/CLIENT ONLY) classifier
-│   ├── 0600_conflict_reg.c         # Deduplicated finding registry ([HF-NATIVE] vs. [SENTINEL-SCAN])
-│   ├── 0700_json_config.c          # Lightweight JSON parser/writer for manifests & hotkey config
-│   ├── 0800_patch_scanner.c        # Binary Stingray .patch_ TOC & resource-ID overlap scanner
-│   ├── 0900_hooks_audit.c          # <logs_folder>\hooks.tsv shared detour-chain & override parser
-│   ├── 1000_log_parser.c           # session.log, modloader.log & mod-<id>.log real-time tailer
-│   ├── 1100_squad_sync.c           # Discord Markdown SquadSync exporter & SDK 12 HfNotice capture
-│   ├── 1200_clipboard_save.c       # Cross-platform clipboard export & <HellForge_Root>\reports\ writer
-│   ├── 1300_scan_controller.c      # Full diagnostic scan orchestrator & HF_EVENT_MODS_CHANGED handler
-│   ├── 1400_ui_overlay.c           # Native HfDraw (SDK 17) modal overlay UI & Bingus hotkey bridge
-│   ├── 1500_main_entry.c           # hellforge_mod_init / hellforge_mod_unload lifecycle entry points
-│   └── sentinel.h                  # Master header: shared structs, enums, constants & prototypes
-├── ARCHITECTURE.md                 # System design, repository map, data flow & threading model
-├── hellforge-mod.json              # HellForge SDK manifest ("gameplay": false -> CLIENT ONLY)
-├── icon.png                        # 256x256 PNG emblem (rendered in HellForge & overlay header)
-├── LICENSE                         # Open-source software license
-└── README.md                       # Player installation, Discord SquadSync & troubleshooting guide
-```
-
----
-
-## 3. Subsystem Responsibilities & Data Flow
-
-### A. Lifecycle & Core State (`0100` – `0200`, `1500`, `sentinel.h`)
-* **`1500_main_entry.c`:** Exports `hellforge_mod_init` and `hellforge_mod_unload`. Verifies `hf->version >= 17` (`SDK 20` compatible), registers the modal overlay screen (`api->add_screen`), subscribes to `HF_EVENT_MODS_CHANGED` and `HF_EVENT_SESSION_END`, and triggers the initial background scan.
-* **`0200_globals.c` & `sentinel.h`:** Holds thread-safe session state, active hotkey binding (`VK_F7` default), Host Steam persona name, 8-character `Modlist Code`, and pre-allocated buffers for findings and log lines.
-
-### B. Data Ingestion & Diagnostic Scanners (`0400` – `1000`)
-* **`0500_mod_catalog.c` & `0700_json_config.c`:** Enumerates active mods via `api->mods()`, parses `modset.json` and each mod's `hellforge-mod.json`, and classifies entries into **`GAMEPLAY`**, **`PER PLAYER`**, or **`CLIENT ONLY`**.
-* **`0800_patch_scanner.c` (`[SENTINEL-SCAN]`):** Inspects `.patch_` archives across active mods to detect Stingray resource-ID collisions where a higher-priority mod overwrites another mod's assets.
-* **`0900_hooks_audit.c` & `0400_sdk_caps.c` (`[HF-NATIVE]`):** Parses `<logs_folder>\hooks.tsv` for shared function detour chains and queries `api->content()` (SDK 7) to attribute custom weapons, stratagems, and entities while auditing proximity to HellForge's hard engine limits (`48` stratagems, `1,024` projectiles, `2,187` entity map rows).
-* **`1000_log_parser.c` (`[HF-NATIVE]`):** Reads `session.log` (pre-launch staging & Zig compile status) and continuously tails `modloader.log` and `mod-<id>.log` at 1 Hz, translating raw loader errors/warnings into plain English.
-
-### C. Triage, Presentation & Export (`0300`, `0600`, `1100` – `1400`)
-* **`0600_conflict_reg.c` & `0300_output_tabs.c`:** Deduplicates all `[HF-NATIVE]` and `[SENTINEL-SCAN]` findings and formats each item with **What Happened**, **Why It Matters**, and **How to Fix It** across tabs `01`–`06`.
-* **`1100_squad_sync.c` & `1200_clipboard_save.c`:** Builds the Discord-ready SquadSync Markdown string (Host Steam Name, `Modlist Code`, bold section headers, unbolded mod lines without `[CODE/DATA/ZIP]` clutter) and writes full technical + plain-English reports to `<HellForge_Directory>\reports\HellForge_Sentinel_Report_v1.0.0_<SteamPlayerName>_<YYYYMMDD_HHMMSS>.txt`.
-* **`1400_ui_overlay.c`:** Renders the HellForge-styled modal UI via `HfDraw` (`SDK 17`) with the bottom action bar, contextual crimson highlight on `02 ACTIVE MODS`, live corner-drag window resizing, and synchronized `F7` / Bingus Shared Loader hotkey binding.
-
----
-
-## 4. Threading & Safety Guarantees
-1. **Strict Read-Only Session Inspection:** Sentinel never mutates game memory, `.patch_` archives, or `hellforge-mods.json`, and spawns zero child processes (compliant with HellForge's `HostBoundedProcess` job object).
-2. **Thread Separation:** `HfDraw` rendering runs strictly on the host's render thread; log tailing and `.patch_` scanning run on the loader's watch/worker path synchronized via lightweight critical sections/SRW locks so frame times remain unaffected.
+## 3. Data & Telemetry Resolution Rules
+- **Host Steam Name (`0200_globals.c` / `1000_log_parser.c` / `1300_scan_controller.c`):** Resolved from `session.log` / `modset.json` -> Windows Steam Registry (`HKCU\Software\Valve\Steam\LastGameNameUsed`) -> `"LocalPlayer"`.
+- **Modlist Code (`1300_scan_controller.c`):** Resolved from `session.json` / `modset.json` / `<HellForge_Root>` launcher config files (`hellforge.json` / `profiles.json`) / `api->session()`.
+- **Log Classification (`1000_log_parser.c`):** Filters routine `0 refused`, `spawn guards:`, and `rejoin after a crash` lines; classifies `deferred edits:` as `[INFO]`/`[WARNING]` telemetry rather than `[ERROR]`; provides dedicated plain-English cards for `conflict:`, `paid guard:`, and `steer-lod:`.
