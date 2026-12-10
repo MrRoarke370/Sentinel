@@ -1,24 +1,25 @@
 /* ============================================================================
  * File: src/0700_json_config.c
  * Project: HellForge Sentinel (mrroarke370.sentinel)
- * Version: 1.0.0 | Revision: Rev 1 (2026-12-09)
+ * Version: 1.0.2 | Revision: Rev 1 (2026-12-10)
  * Executive Summary:
- *   Lightweight, zero-dependency JSON field extractor and writer for reading
- *   mod manifests (hellforge-mod.json / manifest.json), session modset.json
- *   (Modlist Code & Steam persona name), and sentinel_config.json hotkey state.
+ *   Zero-dependency JSON key extractor and persistent user config reader/writer
+ *   (<mod_dir>/sentinel_config.json) storing the user's custom overlay toggle
+ *   hotkey shared across Sentinel and the Bingus Shared Loader settings menu.
  * ============================================================================ */
 
 #include "sentinel.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
 
-/* ---- SECTION 701: JSON STRING & INTEGER VALUE EXTRACTORS ------------------ */
+/* ---- SECTION 701: LIGHTWEIGHT JSON STRING & MANIFEST READER --------------- */
 
 int sentinel_json_get_string(const char* json, const char* key, char* out, size_t out_sz)
 {
     if (json == NULL || key == NULL || out == NULL || out_sz == 0) return 0;
-    char needle[128];
+    char needle[96];
     snprintf(needle, sizeof(needle), "\"%s\"", key);
     const char* p = strstr(json, needle);
     if (p == NULL) return 0;
@@ -31,78 +32,77 @@ int sentinel_json_get_string(const char* json, const char* key, char* out, size_
     size_t i = 0;
     while (*p && *p != '"' && i + 1 < out_sz)
     {
-        if (*p == '\\' && p[1]) p++;
+        if (*p == '\\' && *(p + 1)) p++;
         out[i++] = *p++;
     }
     out[i] = '\0';
-    return 1;
+    return (i > 0) ? 1 : 0;
 }
-
-static uint32_t sentinel_json_get_u32(const char* json, const char* key, uint32_t def_val)
-{
-    if (json == NULL || key == NULL) return def_val;
-    char needle[128];
-    snprintf(needle, sizeof(needle), "\"%s\"", key);
-    const char* p = strstr(json, needle);
-    if (p == NULL) return def_val;
-    p = strchr(p + strlen(needle), ':');
-    if (p == NULL) return def_val;
-    p++;
-    while (*p == ' ' || *p == '\t' || *p == '\r' || *p == '\n') p++;
-    return (*p >= '0' && *p <= '9') ? (uint32_t)strtoul(p, NULL, 10) : def_val;
-}
-
-/* ---- SECTION 702: MOD MANIFEST & PERSISTENT HOTKEY CONFIG I/O ------------- */
 
 void sentinel_read_mod_manifest(const char* mod_folder, char* raw_out, size_t raw_sz,
-                                char* ver_out, size_t ver_sz, char* fmt_out, size_t fmt_sz)
+                                char* name_out, size_t name_sz, char* ver_out, size_t ver_sz,
+                                char* scope_out, size_t scope_sz, char* fmt_out, size_t fmt_sz)
 {
     if (mod_folder == NULL || !mod_folder[0]) return;
-    size_t flen = strlen(mod_folder);
-    if (flen > 4 && strcmp(mod_folder + flen - 4, ".zip") == 0)
-        snprintf(fmt_out, fmt_sz, "ZIP");
-    else
-        snprintf(fmt_out, fmt_sz, "FOLDER");
-
-    char path[SENTINEL_PATH_MAX];
-    snprintf(path, sizeof(path), "%s/hellforge-mod.json", mod_folder);
-    FILE* fp = fopen(path, "rb");
-    if (fp == NULL)
+    struct stat st;
+    if (stat(mod_folder, &st) == 0 && !(st.st_mode & S_IFDIR))
     {
-        snprintf(path, sizeof(path), "%s/manifest.json", mod_folder);
-        fp = fopen(path, "rb");
+        if (fmt_out && fmt_sz) snprintf(fmt_out, fmt_sz, "ZIP");
+        return;
     }
-    if (fp == NULL) return;
+    if (fmt_out && fmt_sz) snprintf(fmt_out, fmt_sz, "FOLDER");
 
-    size_t n = fread(raw_out, 1, raw_sz - 1, fp);
-    raw_out[n] = '\0';
-    fclose(fp);
-    sentinel_json_get_string(raw_out, "version", ver_out, ver_sz);
+    const char* names[2] = { "hellforge-mod.json", "manifest.json" };
+    for (int i = 0; i < 2; i++)
+    {
+        char path[SENTINEL_PATH_MAX];
+        snprintf(path, sizeof(path), "%s/%s", mod_folder, names[i]);
+        FILE* fp = fopen(path, "rb");
+        if (fp == NULL) continue;
+        char buf[2048];
+        size_t n = fread(buf, 1, sizeof(buf) - 1, fp);
+        buf[n] = '\0';
+        fclose(fp);
+        if (raw_out && raw_sz) snprintf(raw_out, raw_sz, "%s", buf);
+        if (name_out && name_sz) sentinel_json_get_string(buf, "name", name_out, name_sz);
+        if (ver_out && ver_sz) sentinel_json_get_string(buf, "version", ver_out, ver_sz);
+        if (scope_out && scope_sz) sentinel_json_get_string(buf, "scope", scope_out, scope_sz);
+        return;
+    }
 }
+
+/* ---- SECTION 702: PERSISTENT HOTKEY CONFIG (SENTINEL_CONFIG.JSON) --------- */
 
 void sentinel_load_user_config(void)
 {
     if (!g_sentinel.mod_dir[0]) return;
-    char path[SENTINEL_PATH_MAX], buf[1024];
+    char path[SENTINEL_PATH_MAX], buf[512];
     snprintf(path, sizeof(path), "%s/sentinel_config.json", g_sentinel.mod_dir);
     FILE* fp = fopen(path, "rb");
     if (fp == NULL) return;
     size_t n = fread(buf, 1, sizeof(buf) - 1, fp);
     buf[n] = '\0';
     fclose(fp);
-    uint32_t vk = sentinel_json_get_u32(buf, "hotkey_vk", SENTINEL_DEFAULT_VK);
-    if (vk >= 0x08u && vk <= 0xFEu) g_sentinel.hotkey_vk = vk;
+
+    const char* p = strstr(buf, "\"hotkey_vk\"");
+    if (p != NULL && (p = strchr(p, ':')) != NULL)
+    {
+        unsigned int vk = 0;
+        if (sscanf(p + 1, " %u", &vk) == 1 && vk >= 0x08 && vk <= 0xFE)
+            g_sentinel.hotkey_vk = (uint32_t)vk;
+    }
 }
 
 void sentinel_save_user_config(void)
 {
     if (!g_sentinel.mod_dir[0]) return;
-    char path[SENTINEL_PATH_MAX], vk_name[32];
-    sentinel_vk_to_name(g_sentinel.hotkey_vk, vk_name, sizeof(vk_name));
+    char path[SENTINEL_PATH_MAX], key_name[32];
     snprintf(path, sizeof(path), "%s/sentinel_config.json", g_sentinel.mod_dir);
+    sentinel_vk_to_name(g_sentinel.hotkey_vk, key_name, sizeof(key_name));
+
     FILE* fp = fopen(path, "wb");
     if (fp == NULL) return;
-    fprintf(fp, "{\n  \"hotkey_vk\": %u,\n  \"hotkey_label\": \"%s\"\n}\n",
-            (unsigned)g_sentinel.hotkey_vk, vk_name);
+    fprintf(fp, "{\n  \"hotkey_vk\": %u,\n  \"hotkey_name\": \"%s\"\n}\n",
+            (unsigned int)g_sentinel.hotkey_vk, key_name);
     fclose(fp);
 }
